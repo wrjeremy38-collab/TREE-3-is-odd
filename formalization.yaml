@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/v0.4.schema.json
+version: "v0.4"
+
+project:
+  name: "The parity of TREE(3) and the largest tree in a longest sequence"
+  description: >-
+    For nonempty rooted trees with three labels, consider sequences in which
+    the tree at position i has at most i vertices and no earlier tree embeds
+    in a later one by an injection preserving labels and lowest common
+    ancestors. We prove that a maximum length exists and is odd. More
+    precisely, every sequence of maximum length N has largest vertex count
+    M satisfying N = 2M − 1.
+  authors: ["wrjeremy38-collab"]
+  responsible_maintainers: ["wrjeremy38-collab"]
+  license: "MIT"
+
+classification:
+  arxiv: ["math.CO", "math.LO"]
+  msc2020: ["05C05", "05C35", "03B35"]
+
+sources:
+  - title: "On the Parity of TREE(3)"
+    type: other
+    authors: ["wrjeremy38-collab"]
+    id: "https://github.com/wrjeremy38-collab/TREE-3-is-odd/tree/56568c5c233bab3cafffba83722f9987aefd050d"
+    location: "TREE3-Odd.lean and README.md at the cited revision"
+    relationship: adapts
+    note: >-
+      Earlier presentation in this same project. The present development
+      ports its full proof to Lean 4.35.0 and exposes both results with
+      one-based indexing. No claim of historical priority is intended.
+  - title: "FOM 273: Sigma01/optimal/size"
+    authors: ["Harvey Friedman"]
+    type: web discussion
+    id: "https://fomarchive.ugent.be/2006-March/010279.html"
+    location: "28 March 2006, paragraph defining TREE[k]"
+    relationship: background
+    note: "Source of the extremal problem and its indexing convention."
+  - title: "Parity of TREE(3)?"
+    type: web discussion
+    id: "https://math.stackexchange.com/questions/1450249/parity-of-tree3"
+    location: "Mathematics Stack Exchange, question 1450249 (2015)"
+    relationship: background
+    note: "A public formulation of the parity question."
+  - title: "Well-quasi-ordering, the Tree Theorem, and Vazsonyi's conjecture"
+    authors: ["Joseph B. Kruskal"]
+    type: paper
+    location: "Transactions of the American Mathematical Society 95 (1960), 210–225"
+    relationship: background
+    note: "The needed three-label well-quasi-ordering is proved within this project."
+
+related_formalizations:
+  - id: "https://github.com/wrjeremy38-collab/TREE-3-is-odd/blob/56568c5c233bab3cafffba83722f9987aefd050d/TREE3-Odd.lean"
+    relationship: builds-on
+    note: "Earlier Lean 4.19.0 development by the same project."
+
+status:
+  scope: >-
+    Existence and oddness of the greatest attainable length, and an exact
+    size identity for every maximizing sequence with three labels. No
+    primality claim, evaluation of TREE(3), or generalization to all label
+    counts is made.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: agent
+      models: ["Astra 6.3"]
+      framework: "ChatGPT"
+      tool_setup: >-
+        AI-assisted mathematical exploration, proof development and Lean
+        formalization using Lean 4.19.0 and Std. The model name is the label
+        reported by the maintainer.
+      prompting_notes: >-
+        The maintainer posed the parity problem, requested a Lean proof,
+        and directed further work on structural consequences.
+    - method: agent
+      models: ["GPT-6"]
+      framework: "OpenAI Codex"
+      tool_setup: >-
+        Port to Lean 4.35.0, separation of the challenge, one-based size
+        theorem, local build and proof checks, documentation and metadata.
+  spend_usd: "not tracked"
+  notes: >-
+    AI assistance was substantive in both the mathematics and Lean code.
+    The human maintainer directed the project and chose the release terms.
+
+fidelity:
+  divergences: >-
+    No known change to the extremal problem. Vertices are numbered in
+    ancestor-first order, labels are Fin 3, and roots need not map to roots.
+    The identification of this representation with ordinary finite rooted
+    trees is explained informally in the README. The one-based and zero-based
+    length predicates are proved equivalent in Lean.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Both one-based statements were checked locally against their Lean proofs.
+    No independent human review or assessment of priority is claimed.
+
+alignment:
+  namespace: "OneBased"
+  statements:
+    - source: "README, The two results, parity"
+      lean: "OneBased.maximum_is_odd"
+      module: "Solution"
+      status: "proved"
+    - source: "README, The two results, largest tree"
+      lean: "OneBased.longest_size"
+      module: "Solution"
+      status: "proved"

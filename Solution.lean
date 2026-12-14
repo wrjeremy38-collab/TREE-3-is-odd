@@ -1,11 +1,8 @@
-import Std
-/-!
-TREE(3)의 홀수성 • Lean 4.19.0 • Std
-Tree3.Core에 세 가지 색의 유한 뿌리 트리와 매장의 정의가 있다.
-Tree3.Edits에서 최장 수열의 길이 공식을, Tree3.Existence에서
-최장 수열의 존재와 TREE3 % 2 = 1을 증명한다.
-마지막 Audit 절에 정리의 형식 및 공리 의존성 확인 명령이 있다.
--/
+module
+
+public import Std
+
+@[expose] public section
 
 -- Tree3.Core
 /-!
@@ -125,9 +122,9 @@ theorem Good.append {s u : Seq} {i l : Nat} (h : Good s i)
   · intro a b ab bl
     unfold splice
     by_cases j : b < i
-    · simp only [if_pos j, if_pos (show a < i by omega)]
+    · simp only [ite_eq_left j, ite_eq_left (show a < i by omega)]
       exact h.bad _ _ ab j
-    rw [if_neg j]
+    rw [ite_eq_right j]
     split
     · exact sep _ _ (by omega) (by omega)
     · exact bad _ _ (by omega) (by omega)
@@ -286,12 +283,12 @@ def tree (k : Nat) : Tree where
     · split <;> omega
   assoc := by
     intro x y z _ _ _
-    cases h : r.line <;> simp only [joint,h,Bool.false_eq_true,if_false,if_true]
+    cases h : r.line <;> simp only [joint,h,Bool.false_eq_true,ite_false,ite_true]
     · repeat' first | split | omega
     · omega
   chain := by
     intro x y z _ _ _
-    cases h : r.line <;> simp only [joint,h,Bool.false_eq_true,if_false,if_true]
+    cases h : r.line <;> simp only [joint,h,Bool.false_eq_true,ite_false,ite_true]
     · repeat' first | split | omega
     · omega
 
@@ -339,7 +336,7 @@ theorem classify {X : Tree} {k} (e : X ≼ r.tree k) : r.Fits X ∨ r.Extra X :=
       have l := X.below i j hi hj
       have s := X.below j i hj hi
       rw [X.comm j i hj hi] at s
-      simp only [joint,line,if_true] at p ⊢
+      simp only [joint,line,ite_true] at p ⊢
       have a : X.meet i j = i ∨ X.meet i j = j := by
         by_cases b : f i ≤ f j
         · left; apply fi _ _ m hi; omega
@@ -358,7 +355,7 @@ theorem classify {X : Tree} {k} (e : X ≼ r.tree k) : r.Fits X ∨ r.Extra X :=
         by_cases a : i = j
         · subst j; simp [X.idem i hi,joint,line]
         have b : f i ≠ f j := fun h => a (fi _ _ hi hj h)
-        simp only [joint,line,b,a,if_false] at m ⊢
+        simp only [joint,line,b,a,ite_false] at m ⊢
         exact fi _ _ (X.bound hi hj) z (m.symm.trans p.symm)
     · have sn : X.n = 0 := by
         apply Classical.byContradiction
@@ -480,7 +477,7 @@ theorem tail_bad {k i j} (a : i < j) (b : j < k+1+r.delta) :
   have := r.delta_bound
   have ik : i ≤ k := by omega
   unfold tail
-  rw [if_pos ik]
+  rw [ite_eq_left ik]
   split
   · intro e
     have := e.size
@@ -503,16 +500,16 @@ def slot (k : Nat) (X : Tree) : Nat :=
   if X.col 0 = r.root then X.n else k+1
 
 theorem slot_fit {X} (k) (h : r.Fits X) : r.slot k X = X.n :=
-  if_pos (show X.col 0 = r.root from h.1 _ (Nat.zero_le _))
+  ite_eq_left (show X.col 0 = r.root from h.1 _ (Nat.zero_le _))
 
 theorem slot_extra {X} (k) (h : r.Extra X) : r.slot k X = k+1 :=
-  if_neg (fun e => h.1 (e.symm.trans h.2.2))
+  ite_eq_right (fun e => h.1 (e.symm.trans h.2.2))
 
 theorem slot_lt {X k} (e : X ≼ r.tree k) : r.slot k X < k+1+r.delta := by
   have a : X.n ≤ k := e.size
   rcases r.classify e with fit|ex
   · rw [r.slot_fit k fit]; omega
-  · have d : r.delta = 1 := if_neg ex.1
+  · have d : r.delta = 1 := ite_eq_right ex.1
     rw [r.slot_extra k ex]; omega
 
 theorem slot_emb {X Y k} (ex : X ≼ r.tree k) (ey : Y ≼ r.tree k)
@@ -648,7 +645,7 @@ theorem zero_iff (h : Longest s N) (hk : 0 < k) (p : r.Peak s N k) :
       change r.tail k j ≼ s (pos j) at c
       change s (pos j) ≼ r.tail k j at d
       unfold g at same
-      rw [if_pos y] at same
+      rw [ite_eq_left y] at same
       split at same
       · rename_i b
         have al : k ≤ pos l := (spec l b).1
@@ -889,7 +886,7 @@ theorem count_split (n) (P Q : Nat → Prop) :
   | nil => simp
   | cons a l ih =>
     by_cases x : P a <;> by_cases y : Q a <;>
-      simp [List.filter_cons,x,y] at ih ⊢ <;> rw [ih] <;> omega
+      simp [x, y] at ih ⊢ <;> rw [ih] <;> omega
 
 theorem count_union {R : Nat → Prop} (h : ∀ i, i < n → P i → Q i ∨ R i) :
     count n P ≤ count n Q + count n R := by
@@ -1093,7 +1090,7 @@ theorem located {s N i X} (h : Longest s N) (hi : i < N) (e : X ≼ s i) :
     i ≤ locate s N X ∧ locate s N X < N ∧ Same X (s (locate s N X)) := by
   obtain ⟨j,_,b,c,d⟩ := h.subtreeAt hi e
   have hex : ∃ l, l < N ∧ Same X (s l) := ⟨j,b,c,d⟩
-  rw [locate,dif_pos hex]
+  rw [locate,dite_eq_left hex]
   have t := choose_spec hex
   exact ⟨Nat.le_of_not_lt (fun a => h.1.bad _ _ a hi (t.2.2.trans e)),t⟩
 
@@ -1287,10 +1284,10 @@ theorem graft_assoc {x y z} (a : x ≤ X.n+(p+1)) (b : y ≤ X.n+(p+1))
     graftMeet p X (graftMeet p X x y) z = graftMeet p X x (graftMeet p X y z) := by
   by_cases h : p < x ∧ p < y ∧ p < z
   · obtain ⟨u,v,w⟩ := h
-    have l : p < graftMeet p X x y := by rw [graftMeet,if_pos ⟨u,v⟩]; omega
-    have r : p < graftMeet p X y z := by rw [graftMeet,if_pos ⟨v,w⟩]; omega
-    conv => lhs; rw [graftMeet, if_pos ⟨l,w⟩, graftMeet, if_pos ⟨u,v⟩]
-    conv => rhs; rw [graftMeet, if_pos ⟨u,r⟩, graftMeet, if_pos ⟨v,w⟩]
+    have l : p < graftMeet p X x y := by rw [graftMeet,ite_eq_left ⟨u,v⟩]; omega
+    have r : p < graftMeet p X y z := by rw [graftMeet,ite_eq_left ⟨v,w⟩]; omega
+    conv => lhs; rw [graftMeet, ite_eq_left ⟨l,w⟩, graftMeet, ite_eq_left ⟨u,v⟩]
+    conv => rhs; rw [graftMeet, ite_eq_left ⟨u,r⟩, graftMeet, ite_eq_left ⟨v,w⟩]
     rw [        Nat.add_sub_cancel,Nat.add_sub_cancel,X.assoc _ _ _ (by omega) (by omega) (by omega)]
   · unfold graftMeet
     repeat' first | omega | split
@@ -1307,7 +1304,7 @@ def graft (z : Colour) : Tree where
     intro x y a b
     unfold graftMeet
     split
-    · rw [if_pos (by omega),X.comm _ _ (by omega) (by omega)]
+    · rw [ite_eq_left (by omega),X.comm _ _ (by omega) (by omega)]
     · split <;> split <;> try split
       all_goals omega
   below := by
@@ -1322,9 +1319,9 @@ def graft (z : Colour) : Tree where
     intro x y u a b c hx hy
     by_cases e : p < x ∧ p < y ∧ p < u
     · obtain ⟨l,m,n⟩ := e
-      rw [graftMeet,if_pos ⟨l,n⟩] at hx
-      rw [graftMeet,if_pos ⟨m,n⟩] at hy
-      rw [graftMeet,if_pos ⟨l,m⟩]
+      rw [graftMeet,ite_eq_left ⟨l,n⟩] at hx
+      rw [graftMeet,ite_eq_left ⟨m,n⟩] at hy
+      rw [graftMeet,ite_eq_left ⟨l,m⟩]
       have := X.chain (x-(p+1)) (y-(p+1)) (u-(p+1))
         (by omega) (by omega) (by omega) (by omega) (by omega)
       omega
@@ -1381,11 +1378,11 @@ theorem descend (f : Nat → Nat)
   · intro i a
     have e := c i a
     change (if q < f i then Y.col (f i - (q+1)) else t) = X.col i at e
-    rwa [if_pos (low i a)] at e
+    rwa [ite_eq_left (low i a)] at e
   · intro i j a d
     have e := m i j a d
     change graftMeet q Y (f i) (f j) = _ at e
-    rw [graftMeet,if_pos ⟨low i a,low j d⟩] at e
+    rw [graftMeet,ite_eq_left ⟨low i a,low j d⟩] at e
     dsimp only; omega
 
 theorem respect {f : Nat → Nat}
@@ -1473,7 +1470,7 @@ theorem fork_pass (e : graft 1 X z ≼ graft 0 Y t) : graft 1 X z ≼ Y := by
   have v1 := respect b inj m (Nat.zero_le _) v (by omega) (A.root _ v)
   have a := m 1 2 u v
   change graftMeet 0 Y (f 1) (f 2) = f 0 at a
-  rw [graftMeet,if_pos (by omega)] at a
+  rw [graftMeet,ite_eq_left (by omega)] at a
   have pos : 0 < f 0 := by omega
   refine descend (q:=0) (t:=t) f b ?_ inj c m
   intro i hi
@@ -1628,7 +1625,7 @@ theorem peak_info : k < N ∧ r.tree k ≼ s k ∧ s k ≼ r.tree k ∧ Free s k
   r.at_peak m.longest m.positive m.peak
 
 theorem length : N = 2*k+2 := by
-  have d : r.delta = 1 := if_neg m.diff
+  have d : r.delta = 1 := ite_eq_right m.diff
   have := r.exact_length m.longest m.positive m.peak m.clean
   omega
 
@@ -1798,7 +1795,7 @@ theorem front (m : Mixed s N k r) (c : Start s k r z t)
       exact ⟨(spec _ h').1.2.2,m.free_before (idx_spec h').1⟩
   have ww : ∀ j, j < b → w j = r.tree (b-j) := by
     intro j jh
-    exact if_pos (Nat.le_of_lt jh)
+    exact ite_eq_left (Nat.le_of_lt jh)
   change Supply z (2*b)
   rw [Nat.two_mul]
   refine ⟨splice v b w, g.append ?_ ?_ ?_,?_⟩
@@ -2163,9 +2160,9 @@ theorem keep_witness {r : Shape} {z} (diff : r.root ≠ r.leaf)
     have line : ¬ r.line = true := fun h => diff (r.uniform h)
     have ne : f x ≠ f y := fun h => e (fi _ _ qx qy h)
     have out := fm _ _ qx qy
-    rw [fit.2 _ _ (by omega) (by omega),Shape.joint,if_neg line,if_neg ne] at out
+    rw [fit.2 _ _ (by omega) (by omega),Shape.joint,ite_eq_right line,ite_eq_right ne] at out
     apply meet
-    rw [Shape.joint,if_neg line,if_neg e]
+    rw [Shape.joint,ite_eq_right line,ite_eq_right e]
     exact fi _ _ (cq.meet _ _ qx qy) cq.zero (out.symm.trans fz.symm)
 end Tree3
 
@@ -2299,7 +2296,7 @@ theorem side_leaves (e : graft p X z ≼ graft q Y z) (no : ¬ graft p X z ≼ Y
       have h0 : (graft p X z).meet (i+1) (j+1) = 0 := by
         unfold graft
         dsimp only
-        rw [graftMeet,if_neg (by omega),if_neg (by omega)]
+        rw [graftMeet,ite_eq_right (by omega),ite_eq_right (by omega)]
       have h1 := m _ _ (ok i hi) (ok j hj)
       rw [h0,z0] at h1
       change graftMeet q Y (f (i+1)) (f (j+1)) = 0 at h1
@@ -2468,7 +2465,7 @@ theorem sparse_impossible (a : Mixed s N k r) (c : Start s k r z t)
       intro i hi
       have b := size (t+i) (by omega) (by omega)
       unfold d at b
-      dsimp only; omega)
+      omega)
     (fun i j ij jn => bad (t+i) (t+j) (by omega) (by omega) (by omega))
   omega
 
@@ -2595,7 +2592,7 @@ theorem start_free (az : a ≠ z) (au : a ≠ u) (zu : z ≠ u)
     apply no_two zu
     intro j l jl
     change (if l=0 then u else z) = u → _
-    rw [if_neg (by omega)]
+    rw [ite_eq_right (by omega)]
     exact fun e => False.elim (zu e)
   | i+2 =>
     rintro ⟨f,_,fi,c,_⟩
@@ -2608,7 +2605,7 @@ theorem start_free (az : a ≠ z) (au : a ≠ u) (zu : z ≠ u)
       cases i
       · simp [start,three,Shape.tree,Shape.colour]
       · change (if j ≤ 1 then u else z) = u
-        exact if_pos hj
+        exact ite_eq_left hj
     have zero : ∀ j, j ≤ 1 → f j = 0 := by
       intro j hj
       have eq := (c _ (Nat.le_trans hj first)).trans (both j hj)
@@ -3556,7 +3553,7 @@ theorem triple_weight (b v w) : weight (triple b v) (3*w) = w + weight v w := by
   | zero => rfl
   | succ w ih =>
     rw [Nat.mul_succ,weight,weight,weight,triple2,triple1,triple0,ih,weight]
-    cases b w <;> simp only [Bool.false_eq_true,if_false,if_true] <;> omega
+    cases b w <;> simp only [Bool.false_eq_true,ite_false,ite_true] <;> omega
 
 theorem triple_compare {b c v u w}
     (h : ∀ i, i < 3*w → triple b v i ≤ triple c u i) :
@@ -3644,7 +3641,7 @@ theorem length_reduction (bounds : GeometryLemma) (markers : MarkerLemma)
   obtain ⟨max,eq⟩ := terminal_formula h top clean
   have same : r.root = r.leaf := Classical.byContradiction (fun ne =>
     exclude_mixed markers records ⟨h,hk,p,clean,ne⟩)
-  have d : r.delta = 0 := if_pos same
+  have d : r.delta = 0 := ite_eq_left same
   exact ⟨k+1,max,by omega⟩
 
 def ParityGoal : Prop := ∀ N : Nat, IsTREE3 N → N % 2 = 1
@@ -3713,7 +3710,7 @@ theorem odd_of_largest_monochrome_basic (a : Longest s N) (h : MaxVertices s N (
     (hit : ∃ i, i < N ∧ r.tree k ≼ s i) (mono : r.root = r.leaf) :
     N = 2*(k+1)-1 ∧ N%2 = 1 := by
   have e := largest_basic a h hit
-  have : r.delta = 0 := if_pos mono
+  have : r.delta = 0 := ite_eq_left mono
   omega
 
 /-- An even length with a monochromatic peak requires a strict majority
@@ -3722,7 +3719,7 @@ theorem even_majority (a : Longest s N) (hk : 0 < k) (p : r.Peak s N k)
     (mono : r.root = r.leaf) (e : N % 2 = 0) :
     count N (r.Exception s k N) <
     2*count N (fun i => r.Exception s k N i ∧ k < (s i).n) := by
-  have d : r.delta = 0 := if_pos mono
+  have d : r.delta = 0 := ite_eq_left mono
   have q := r.exception_count a hk p
   have b := r.half_small a hk p
   have f := count_split N (r.Exception s k N) (fun i => (s i).n ≤ k)
@@ -4023,10 +4020,10 @@ theorem assemble (c : Colour) (A : Fin n → Tree) :
     exact fun i u a => ((spec _).2 i u a rfl).2.1
   have inn : ∀ i x y, x ≤ (A i).n → y ≤ (A i).n →
       M (p i x) (p i y) = p i ((A i).meet x y) := by
-    intro i x y a b; exact (((spec _).2 i x a rfl).2.2 i y b).trans (if_pos rfl)
+    intro i x y a b; exact (((spec _).2 i x a rfl).2.2 i y b).trans (ite_eq_left rfl)
   have cr : ∀ i j x y, x ≤ (A i).n → y ≤ (A j).n → i ≠ j →
       M (p i x) (p j y) = 0 := by
-    intro i j x y a b ne; exact (((spec _).2 i x a rfl).2.2 j y b).trans (if_neg ne)
+    intro i j x y a b ne; exact (((spec _).2 i x a rfl).2.2 j y b).trans (ite_eq_right ne)
   have comm : ∀ x y, x ≤ N → y ≤ N → M x y = M y x := by
     intro x y a b
     refine h.cases (P:=fun x => M x y = M y x) x a ((zz y).trans (rz y b).symm) ?_
@@ -4038,9 +4035,9 @@ theorem assemble (c : Colour) (A : Fin n → Tree) :
     · rw [cr i j _ _ t l e,cr j i _ _ l t (Ne.symm e)]
   have below : ∀ x y, x ≤ N → y ≤ N → M x y ≤ x := by
     intro x y a b
-    refine h.cases (P:=fun x => M x y ≤ x) x a (by dsimp only; rw [zz]; omega) ?_
+    refine h.cases (P:=fun x => M x y ≤ x) x a (by rw [zz]; omega) ?_
     intro i u t
-    refine h.cases (P:=fun y => M (p i u) y ≤ p i u) y b (by dsimp only; rw [rz _ (h.bd _ _ t)]; omega) ?_
+    refine h.cases (P:=fun y => M (p i u) y ≤ p i u) y b (by rw [rz _ (h.bd _ _ t)]; omega) ?_
     intro j v l
     by_cases e : i=j
     · subst j; rw [inn i _ _ t l]; exact inc _ _ _ ((A i).below _ _ t l)
@@ -4057,13 +4054,13 @@ theorem assemble (c : Colour) (A : Fin n → Tree) :
     below := below
     assoc := by
       intro x y z a b d
-      refine h.cases (P:=fun x => M (M x y) z = M x (M y z)) x a (by dsimp only; rw [zz,zz,zz]) ?_
+      refine h.cases (P:=fun x => M (M x y) z = M x (M y z)) x a (by rw [zz,zz,zz]) ?_
       intro i u s
-      refine h.cases (P:=fun y => M (M (p i u) y) z = M (p i u) (M y z)) y b (by dsimp only; rw [rz _ (h.bd _ _ s),zz,rz _ (h.bd _ _ s)]) ?_
+      refine h.cases (P:=fun y => M (M (p i u) y) z = M (p i u) (M y z)) y b (by rw [rz _ (h.bd _ _ s),zz,rz _ (h.bd _ _ s)]) ?_
       intro j v t
       have l := h.bd _ _ s
       have r := h.bd _ _ t
-      refine h.cases (P:=fun z => M (M (p i u) (p j v)) z = M (p i u) (M (p j v) z)) z d (by dsimp only; rw [rz _ (Nat.le_trans (below _ _ l r) l),rz _ r,rz _ l]) ?_
+      refine h.cases (P:=fun z => M (M (p i u) (p j v)) z = M (p i u) (M (p j v) z)) z d (by rw [rz _ (Nat.le_trans (below _ _ l r) l),rz _ r,rz _ l]) ?_
       intro k w g
       by_cases e : i=j
       · subst j; rw [inn i u v s t]
@@ -4083,7 +4080,7 @@ theorem assemble (c : Colour) (A : Fin n → Tree) :
       intro j v t
       have pu := h.pos _ _ s
       have pv := h.pos _ _ t
-      refine h.cases (P:=fun z => M (p i u) z = p i u → M (p j v) z = p j v → M (p i u) (p j v) = p i u ∨ M (p i u) (p j v) = p j v) z d (by dsimp only; rw [rz _ (h.bd _ _ s)]; omega) ?_
+      refine h.cases (P:=fun z => M (p i u) z = p i u → M (p j v) z = p j v → M (p i u) (p j v) = p i u ∨ M (p i u) (p j v) = p j v) z d (by rw [rz _ (h.bd _ _ s)]; omega) ?_
       intro k w g r q
       have ik : i=k := by
         apply byContradiction; intro ne; rw [cr _ _ _ _ s g ne] at r; omega
@@ -4363,9 +4360,9 @@ variable {t n m : Nat} {a : Fin n → T} {b : Fin m → T} {c d z : Colour} {U V
 theorem fin_le (f : Fin n → Fin m) (u : ∀ i j, f i = f j → i=j) : n ≤ m := by
   let g := fun i => if h : i < n then (f ⟨i,h⟩).val else 0
   apply pigeon g
-  · intro i hi; simpa only [g,dif_pos hi] using (f ⟨i,hi⟩).isLt
+  · intro i hi; simpa only [g,dite_eq_left hi] using (f ⟨i,hi⟩).isLt
   · intro i j hi hj e
-    simp only [g,dif_pos hi,dif_pos hj] at e
+    simp only [g,dite_eq_left hi,dite_eq_left hj] at e
     exact congrArg Fin.val (u _ _ (Fin.ext e))
 
 theorem Pairs.le (p : Pairs Sub a b) : n ≤ m := by
@@ -4461,13 +4458,13 @@ def rear (n : Nat) (i : Fin t) : Fin (t+n) := ⟨n+i.val,by omega⟩
 @[simp] theorem front_pad (t U) (a : Fin n → T) (i) : pad t U a (front t i) = a i := by
   simp [pad,front]
 @[simp] theorem rear_pad (U) (a : Fin n → T) (i : Fin t) : pad t U a (rear n i) = U := by
-  unfold pad; rw [dif_neg (by unfold rear; dsimp; omega)]
+  unfold pad; rw [dite_eq_right (by unfold rear; dsimp; omega)]
 
 theorem pad_size (t U) (a : Fin n → T) :
     total (fun i => mass (pad t U a i)) = total (fun i => mass (a i)) + t*mass U := by
   induction n with
   | zero =>
-    simp only [pad,Nat.not_lt_zero,dif_neg,not_false_eq_true]
+    simp only [pad,Nat.not_lt_zero,dite_eq_right,not_false_eq_true]
     rw [total_const,total,Nat.zero_add,Nat.add_zero]
   | succ n ih =>
     have e : (fun i : Fin (t+n) => mass (pad t U a i.succ)) =
@@ -4524,7 +4521,7 @@ theorem peel_pad (p : Pairs Sub (pad t U a) (pad t V b)) (pos : 0 < t)
     have v := inj (front t i) (front t j) (Fin.ext d)
     have q := congrArg Fin.val v
     exact Fin.ext q
-  · intro i; have q := h (front t i); rwa [front_pad,pad,dif_pos (l i)] at q
+  · intro i; have q := h (front t i); rwa [front_pad,pad,dite_eq_left (l i)] at q
 end Tree3.Rose
 
 -- Tree3.Mark
@@ -4656,12 +4653,12 @@ theorem mark_below (v : s.EndAt V) (e : s.stamp U P ⊑ₜ s.mark V)
     (j : Fin n) (eq : P = bud c a) : False := by
   subst P
   have nz : n ≠ 0 := by have := j.isLt; omega
-  rw [stamp,if_neg nz] at e
+  rw [stamp,ite_eq_right nz] at e
   cases V with
   | bud y g =>
     rw [mark] at e
     rcases casesSub e with ⟨i,h⟩|⟨_,p,_,q⟩
-    · apply s.no_entry v i U; apply (s.contains U (bud c a)).trans; rw [stamp,if_neg nz]; exact h
+    · apply s.no_entry v i U; apply (s.contains U (bud c a)).trans; rw [stamp,ite_eq_right nz]; exact h
     · exact s.no_entry v (p j) U ((s.contains _ _).trans (q j))
 
 theorem leaf_in (x : Mono c P) (y : Mono c Q) (eq : P = bud d a) (e : n=0) : P ⊑ₜ Q := by
@@ -4701,11 +4698,11 @@ theorem stamp_match (v : s.EndAt V) (x : Mono c P) (y : Mono c Q)
           | bud w g =>
             rw [mark] at e
             rcases casesSub e with ⟨j,h⟩|⟨_,r⟩
-            · apply go j; rw [stamp,if_pos (by assumption),mark]; exact h
+            · apply go j; rw [stamp,ite_eq_left (by assumption),mark]; exact h
             · have l := r.le; have u := arity d b; omega
         · rename_i nz
           rcases casesSub e with ⟨j,h⟩|⟨_,q,inj,r⟩
-          · apply go j; rw [stamp,if_neg nz]; exact h
+          · apply go j; rw [stamp,ite_eq_right nz]; exact h
           have all := fun i => recu (q i) (x.down (child _ _ i)) (r i)
           exact ⟨link (x.head.trans y.head.symm) ⟨q,inj,fun i => (all i).1⟩,
             (all ⟨0,by omega⟩).2⟩
@@ -4777,8 +4774,8 @@ theorem carries (u : s.Ok U) : ∃ A, s.EndAt A ∧ s.stamp A s.P ⊑ₜ s.encod
   | @bud c n a ih =>
     rw [encode]; rw [Ok] at u
     split
-    · rename_i e; rw [if_pos e] at u; exact ⟨_,u,Sub.refl _⟩
-    · rename_i e; rw [if_neg e] at u
+    · rename_i e; rw [ite_eq_left e] at u; exact ⟨_,u,Sub.refl _⟩
+    · rename_i e; rw [ite_eq_right e] at u
       have hn : n ≠ 0 := fun h => e (Or.inr h)
       let i : Fin n := ⟨0,by omega⟩
       obtain ⟨A,h,b⟩ := ih i (u.2 i)
@@ -4790,9 +4787,9 @@ theorem hit (u : s.EndAt U) (v : s.Ok V) (x : Mono s.out P)
   | @bud d m b ih =>
     rw [Ok] at v; rw [encode] at e
     split at e
-    · rename_i f; rw [if_pos f] at v
+    · rename_i f; rw [ite_eq_left f] at v
       exact False.elim (no (s.unmark u v (s.stamp_match v x s.p s.bp e).2))
-    · rename_i f; rw [if_neg f] at v
+    · rename_i f; rw [ite_eq_right f] at v
       have y : d = s.out := by apply byContradiction; exact fun h => f (Or.inl h)
       have go : ∀ i, ∀ {R}, Mono s.out R → s.stamp U R ⊑ₜ s.encode (b i) → R ⊑ₜ b i :=
         fun i _ r t => ih i (v.2 i) r t (fun h => no (h.trans (child _ _ i)))
@@ -4804,7 +4801,7 @@ theorem hit (u : s.EndAt U) (v : s.Ok V) (x : Mono s.out P)
           exact link (x.head.trans y.symm) ⟨Fin.elim0,fun i => Fin.elim0 i,fun i => Fin.elim0 i⟩
         · rename_i l
           rcases casesSub e with ⟨j,h⟩|⟨_,g,inj,q⟩
-          · apply Sub.trans _ (child _ _ j); apply go j x; rw [stamp,if_neg l]; exact h
+          · apply Sub.trans _ (child _ _ j); apply go j x; rw [stamp,ite_eq_right l]; exact h
           · exact link (x.head.trans y.symm)
               ⟨g,inj,fun i => go (g i) (x.down (child _ _ i)) (q i)⟩
 
@@ -4816,9 +4813,9 @@ theorem terminal (u : s.EndAt U) (v : s.Ok V)
   | @bud d m b =>
     rw [Ok] at v; rw [encode] at e
     by_cases f : s.Final d m
-    · rw [if_pos f] at v e
+    · rw [ite_eq_left f] at v e
       exact no (s.unmark u v (s.stamp_match v s.p s.p s.bp e).2)
-    · rw [if_neg f] at v; exact v.1 h
+    · rw [ite_eq_right f] at v; exact v.1 h
 
 theorem rigid (v : s.EndAt V) (i : Fin n) (eq : s.stamp V s.P = bud c a)
     (e : s.stamp U s.P ⊑ₜ a i) : False := by
@@ -4841,15 +4838,15 @@ theorem reflect (u : s.Ok U) (v : s.Ok V) (e : s.encode U ⊑ₜ s.encode V) : U
     | @bud c n a =>
       rw [Ok] at u
       by_cases x : s.Final c n
-      · rw [if_pos x] at u
-        rw [encode,if_pos x] at e
+      · rw [ite_eq_left x] at u
+        rw [encode,ite_eq_left x] at e
         exact s.terminal u v e
-      rw [if_neg x] at u
-      rw [encode,if_neg x] at e
+      rw [ite_eq_right x] at u
+      rw [encode,ite_eq_right x] at e
       rw [Ok] at v
       rw [encode] at e
       by_cases y : s.Final d m
-      · rw [if_pos y] at v e
+      · rw [ite_eq_left y] at v e
         have hn : n ≠ 0 := fun h => x (Or.inr h)
         let i : Fin n := ⟨0,by omega⟩
         obtain ⟨A,_,r⟩ := s.carries (u.2 i)
@@ -4860,11 +4857,11 @@ theorem reflect (u : s.Ok U) (v : s.Ok V) (e : s.encode U ⊑ₜ s.encode V) : U
           · exact False.elim (s.rigid v j k (r.trans
               ((child s.z (fun l => s.encode (a l)) i).trans h)))
           · exact False.elim (s.rigid v (f i) k (r.trans (q i)))
-      · rw [if_neg y] at v e
+      · rw [ite_eq_right y] at v e
         rcases casesSub e with ⟨j,h⟩|⟨_,f,inj,q⟩
         · apply Sub.trans _ (child _ _ j); apply ih j _ (v.2 j)
-          · rw [encode,if_neg x]; exact h
-          · rw [Ok,if_neg x]; exact u
+          · rw [encode,ite_eq_right x]; exact h
+          · rw [Ok,ite_eq_right x]; exact u
         · have p : c = s.out := by apply byContradiction; exact fun h => x (Or.inl h)
           have r : d = s.out := by apply byContradiction; exact fun h => y (Or.inl h)
           exact link (p.trans r.symm) ⟨f,inj,fun i => ih _ (u.2 i) (v.2 _) (q i)⟩
@@ -5202,7 +5199,7 @@ theorem omitted_iff {f} (m : Map X Z f) (small : Z.total ≤ X.total+3) {x} (hx 
     obtain ⟨i,hi,e⟩ := idx_onto (P:=P) (n:=Z.total) (Nat.lt_succ_of_le hx) no
     refine ⟨i,by omega,?_⟩
     change (if i < count Z.total P then atIdx Z.total P i+1 else 0) = x+1
-    rw [if_pos hi,e]
+    rw [ite_eq_left hi,e]
   · rintro ⟨i,_,e⟩
     unfold omitted at e; dsimp only at e
     split at e
@@ -5384,7 +5381,7 @@ theorem tooth_match {x y} (h : Iso (tooth c d x U) (tooth c d y V)) :
       change Iso (single d) (if (f 1).val=0 then V else single d) at b
       have ne : (f 0).val ≠ (f 1).val := fun e => (by decide : (0 : Fin 2) ≠ 1)
         (inj 0 1 (Fin.ext e))
-      rw [if_pos (by omega)] at b; exact a.trans b
+      rw [ite_eq_left (by omega)] at b; exact a.trans b
 
 theorem tooth_sub {i : Fin n} (e : U ⊑ₜ a i) {j : Fin n} (ne : i ≠ j) (x : Bool) :
     tooth c (root (a j)) x U ⊑ₜ bud c a := by
@@ -5418,7 +5415,7 @@ theorem get_combs (U : T) (k) : Budget U k ∨ Combs U (k+1) := by
         | zero =>
           exact ⟨fun _ => single (root (a i)),fun _ => ⟨at_root _,by rw [single_mass]; omega⟩,
             fun _ _ _ _ hi => False.elim (by omega)⟩
-        | succ k => exact (ih i k).resolve_left (fun r => miss ⟨k,by rw [if_pos h]; omega,r⟩)
+        | succ k => exact (ih i k).resolve_left (fun r => miss ⟨k,by rw [ite_eq_left h]; omega,r⟩)
       obtain ⟨f,ok,read⟩ := w
       obtain ⟨j,ne⟩ : ∃ j : Fin n, i ≠ j := by
         by_cases e : i.val=0
@@ -5433,7 +5430,7 @@ theorem get_combs (U : T) (k) : Budget U k ∨ Combs U (k+1) := by
       by_cases l : u=k
       · rwa [l]
       exact read x y s _ (by omega)
-    obtain ⟨f,g,v⟩ := (ih i k).resolve_left (fun r => miss ⟨k,by rw [if_neg h]; omega,r⟩)
+    obtain ⟨f,g,v⟩ := (ih i k).resolve_left (fun r => miss ⟨k,by rw [ite_eq_right h]; omega,r⟩)
     exact ⟨f,fun x => ⟨(g x).1.trans (child _ _ i),(g x).2⟩,v⟩
 
 theorem Limited.forks (h : Limited K L U) (p : 0<K) (room : 2*K+1 ≤ L) :
@@ -5494,7 +5491,7 @@ theorem loaded (u : 0 < load K U) : 4*K ≤ mass U := by
 
 theorem loads (h : 4*K ≤ mass (bud c a)) :
     total (fun i => load K (a i)) ≤ load K (bud c a) := by
-  rw [load,if_pos h]; omega
+  rw [load,ite_eq_left h]; omega
 
 def Spectrum (K j : Nat) : T → Prop
   | bud c a => if mass (bud c a) ≤ 4*K then mass (bud c a) = j
@@ -5508,8 +5505,8 @@ theorem Iso.spec (e : Iso U V) {j} (v : Spectrum K j U) : Spectrum K j V := by
       rw [Spectrum,e.size] at v
       rw [Spectrum]
       split
-      · rename_i p; rwa [if_pos p] at v
-      · rename_i p; rw [if_neg p] at v
+      · rename_i p; rwa [ite_eq_left p] at v
+      · rename_i p; rw [ite_eq_right p] at v
         obtain ⟨i,x⟩ := v
         obtain ⟨k,h⟩ := e.child i
         exact ⟨k,ih i h x⟩
@@ -5588,11 +5585,11 @@ theorem good_pieces {u : Nat → Nat} (lo : ∀ i, 2*K < u i) (hi : ∀ i, u i �
       refine ⟨V,v,by rw [s]; apply lo,by rw [s,Nat.mul_one]; have := hi o; omega,?_⟩
       intro j; cases V with
       | bud d f =>
-        rw [Spectrum,s,if_pos (hi o)]
+        rw [Spectrum,s,ite_eq_left (hi o)]
         constructor
         · exact fun h => ⟨o,by omega,by omega,h⟩
         rintro ⟨i,v,w,t⟩; rwa [show o=i by omega]
-    rw [load,if_pos big] at q
+    rw [load,ite_eq_left big] at q
     obtain ⟨m,b,h,y⟩ := take_woods ih o r (by omega)
     cases m with
     | zero =>
@@ -5613,7 +5610,7 @@ theorem good_pieces {u : Nat → Nat} (lo : ∀ i, 2*K < u i) (hi : ∀ i, u i �
           omega
         refine ⟨bud c b,link rfl h,by omega,?_,?_⟩
         · rw [mass]; have := y.2.1; omega
-        · intro j; rw [Spectrum,if_neg (Nat.not_le_of_gt l)]; exact y.2.2 j
+        · intro j; rw [Spectrum,ite_eq_right (Nat.not_le_of_gt l)]; exact y.2.2 j
 
 def tagSize (K x i : Nat) := 2*K + 2*(i%K) + 1 + (if x.testBit i then 1 else 0)
 
@@ -5639,7 +5636,7 @@ theorem Limited.width (h : Limited K L U) (p : 0<K) (room : (4*K+1)*K ≤ L) :
   rw [Nat.mod_eq_of_lt jj,Nat.mod_eq_of_lt l] at r
   have eq : j=i := by split at r <;> split at r <;> omega
   subst j
-  cases u : x.testBit i <;> cases w : y.testBit i <;> simp_all only [if_true,if_false,Bool.false_eq_true]
+  cases u : x.testBit i <;> cases w : y.testBit i <;> simp_all only [ite_true,ite_false,Bool.false_eq_true]
   all_goals omega
 
 end Tree3.Rose
@@ -5958,7 +5955,7 @@ theorem write_seq (p : l.Perm ((U::xs)++r)) (q : ∀ A ∈ xs, Iso A U)
   refine ⟨_,Reads.seq p q x y,?_,by simp; omega⟩
   rw [value_perm mass p,value_append,value_cons]
   have := count_cost xs
-  simp [cost,sum_app] at b d ⊢; omega
+  simp [cost] at b d ⊢; omega
 
 theorem plain (U) : Fit U (3*mass U) := by
   induction U with
@@ -6047,7 +6044,7 @@ theorem Mono.steady (e : Mono c U) : Changes U 0 := by
   | bud d f ih =>
     rw [Changes]; intro i
     have h := e.down (child d f i)
-    exact ⟨0,by rw [if_pos (h.col.trans e.head.symm)]; omega,ih i h⟩
+    exact ⟨0,by rw [ite_eq_left (h.col.trans e.head.symm)]; omega,ih i h⟩
 
 theorem Scheme.changes {s : Scheme t} (ok : s.Ok U) : Changes U 2 := by
   have aux : (root U = s.out ∧ Changes U 2) ∨ Changes U 1 := by
@@ -6060,7 +6057,7 @@ theorem Scheme.changes {s : Scheme t} (ok : s.Ok U) : Changes U 2 := by
         have x : d=s.out := by apply byContradiction; exact fun h => e (Or.inl h)
         left; refine ⟨x,?_⟩; rw [Changes]; intro i
         rcases ih i (ok.2 i) with ⟨v,w⟩|w
-        · exact ⟨2,by rw [if_pos (v.trans x.symm)]; omega,w⟩
+        · exact ⟨2,by rw [ite_eq_left (v.trans x.symm)]; omega,w⟩
         exact ⟨1,by split <;> omega,w⟩
   rcases aux with ⟨_,h⟩|h
   · exact h
@@ -6113,7 +6110,7 @@ theorem compact (h : Limited K L U) (room : K*(4*K)+1 ≤ L) (pos : 0<K)
     HeadFit U (rate K p q * load K U) := by
   induction U generalizing p q with
   | @bud c n a ih =>
-    have l : 1 ≤ load K (bud c a) := by rw [load,if_pos big]; omega
+    have l : 1 ≤ load K (bud c a) := by rw [load,ite_eq_left big]; omega
     have s := loads big
     have c1 : base K ≤ rate K p q := Nat.le_trans
       (Nat.le_mul_of_pos_right _ (Nat.succ_pos _)) (Nat.le_add_right _ q)
@@ -6135,7 +6132,7 @@ theorem compact (h : Limited K L U) (room : K*(4*K)+1 ≤ L) (pos : 0<K)
         rw [total,total,Nat.add_zero] at s
         have next := Nat.mul_le_mul m s
         rw [Nat.add_mul] at next
-        have hd := Nat.le_mul_of_pos_right delta (show 0 < load K (a 0) by generalize a 0 = V at full ⊢; cases V; rw [load,if_pos full]; omega)
+        have hd := Nat.le_mul_of_pos_right delta (show 0 < load K (a 0) by generalize a 0 = V at full ⊢; cases V; rw [load,ite_eq_left full]; omega)
         apply Eq.mpr (congrArg (fun U => HeadFit U (rate K p q * load K (bud c a))) eq)
         exact use.push (by change _ + delta ≤ _; omega)
       have sm := Nat.le_mul_of_pos_left (12*K) pos
@@ -6148,7 +6145,7 @@ theorem compact (h : Limited K L U) (room : K*(4*K)+1 ≤ L) (pos : 0<K)
       obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hx
       obtain ⟨v,d,e⟩ := f i; obtain ⟨w,u,t⟩ := r i
       have := i.isLt
-      rw [if_pos (by omega)] at d
+      rw [ite_eq_left (by omega)] at d
       apply (ih i (all i) e t b).fit.weaken
       exact Nat.mul_le_mul_right _ (Nat.add_le_add (Nat.mul_le_mul_left _ d) (by omega))
     obtain ⟨m,b,d,e⟩ := compress_forest K (fun A => R * load K A) (List.ofFn a) ok
@@ -6465,7 +6462,7 @@ theorem ray_at (v : ray d (k+1) ⊑ₜ bud c a) :
   rcases casesSub v with ⟨j,g⟩|⟨e,f,_,q⟩
   · refine ⟨j, (ray_mono _ (Nat.sub_le _ _)).trans ?_⟩
     rw [ray]; exact g
-  · refine ⟨f 0,?_⟩; rw [if_pos e.symm]; exact q 0
+  · refine ⟨f 0,?_⟩; rw [ite_eq_left e.symm]; exact q 0
 
 theorem ray_up {i : Fin n} (v : ray d (k+1-(if c=d then 1 else 0)) ⊑ₜ a i) :
     ray d (k+1) ⊑ₜ bud c a := by
@@ -6485,7 +6482,7 @@ theorem shape_id {r q : Shape} (u : 2 ≤ k) (e : r.tree k ≼ q.tree s) : r = q
   have g : r.joint 1 2 = q.joint 1 2 := fit.2 1 2 (by rw [Shape.size]; omega) u
   have l : r.line=q.line := by
     unfold Shape.joint at g
-    cases x : r.line <;> cases y : q.line <;> simp_all only [Bool.false_eq_true,if_false,if_true]
+    cases x : r.line <;> cases y : q.line <;> simp_all only [Bool.false_eq_true,ite_false,ite_true]
     all_goals contradiction
   cases r; cases q; congr
 end Tree3.Rose
@@ -6565,8 +6562,8 @@ theorem fan_link : Pairs Sub (fun _ : Fin k => single z) l.get ↔ k ≤ hits z 
   · rintro ⟨f,u,g⟩
     let d := fun i => if h : i<k then (f ⟨i,h⟩).val else 0
     apply count_in d
-    · intro i b; unfold d; rw [dif_pos b]; exact ⟨(f _).isLt,(f _).isLt,g ⟨i,b⟩⟩
-    · intro i j x y e; unfold d at e; rw [dif_pos x,dif_pos y] at e
+    · intro i b; unfold d; rw [dite_eq_left b]; exact ⟨(f _).isLt,(f _).isLt,g ⟨i,b⟩⟩
+    · intro i j x y e; unfold d at e; rw [dite_eq_left x,dite_eq_left y] at e
       exact congrArg Fin.val (u _ _ (Fin.ext e))
   intro v
   have spec : ∀ i : Fin k, atIdx l.length P i.val < l.length ∧ P (atIdx l.length P i.val) :=
@@ -6644,7 +6641,7 @@ theorem top_trim (_x : fan c z s ⊑ₜ grove c l) (no : ¬fan c z (s+1) ⊑ₜ 
   have p : (d++A::g).Perm (A::(d++g)) := List.perm_middle
   have m := value_perm mass p; rw [value_cons,u] at m
   have h := value_perm (bit z) p
-  rw [value_cons,bit,if_pos v] at h
+  rw [value_cons,bit,ite_eq_left v] at h
   unfold hits at eq
   have n : hits z (d++g) = s-1 := by unfold hits; omega
   refine ⟨grove c (d++g),(show grove c (d++g) ⊑ₜ grove c (A::(d++g)) from
@@ -6710,14 +6707,14 @@ theorem trim_ray (h : ray d s ⊑ₜ U) (no : ¬ray d (s+1) ⊑ₜ U)
       have u := p.size; rw [grove_mass,value_cons] at u
       have lower : k ≤ j := by unfold j; split <;> omega
       by_cases easy : c=d ∧ value mass f = 0
-      · have tj : j=k := by unfold j; rw [if_pos easy.1]; omega
+      · have tj : j=k := by unfold j; rw [ite_eq_left easy.1]; omega
         rw [tj] at e miss
         exact ⟨a i,child _ _ i,by omega,e,miss⟩
       have bound : mass (a i) + 2 < 2*j := by
         by_cases g : c=d
         · have ne : value mass f ≠ 0 := fun e => easy ⟨g,e⟩
-          unfold j; rw [if_pos g]; omega
-        unfold j; rw [if_neg g]; omega
+          unfold j; rw [ite_eq_left g]; omega
+        unfold j; rw [ite_eq_right g]; omega
       obtain ⟨V,t,size,lo,hi⟩ := ih i e miss bound
       refine ⟨grove c (V::f),(iso_grove c t f).trans p.2,
         by rw [grove_mass,value_cons]; omega,?_,?_⟩
@@ -6739,9 +6736,9 @@ theorem trim_basic (h : MaxR r s U) (near : mass U + 2 < 2*s) :
   unfold MaxR basic at h
   unfold Trim basic
   cases e : r.line
-  · simp only [e,Bool.false_eq_true,if_false] at h ⊢
+  · simp only [e,Bool.false_eq_true,ite_false] at h ⊢
     exact trim_fan h.1 h.2 (by omega)
-  · simp only [e,if_true] at h ⊢
+  · simp only [e,ite_true] at h ⊢
     exact trim_ray h.1 h.2 near
 
 theorem shorten (h : MaxR r s U) (j : Nat) (near : mass U + j + 2 < 2*s) :
@@ -6853,7 +6850,7 @@ theorem bank {w : Nat} (pos : 0<w) (above : k < X.n) (space : g X + 2*w ≤ k)
     have non := Nat.zero_le (j/w)
     have a := (realizes (F j)).size; unfold Tree.total at a
     have l : BasicAt (tree (F j)) (s-j%w) := ⟨r,m.1.back (basic_real _ _) (realizes _)⟩
-    exact ⟨v,by dsimp only; omega,Nat.le_trans (show s-w ≤ s-j%w by omega) l.le,
+    exact ⟨v,by omega,Nat.le_trans (show s-w ≤ s-j%w by omega) l.le,
       fun q => m.not_basic (by omega) (by omega) q k⟩
   · intro i j a b y
     have e : Iso (F i) (F j) := ⟨y.1,y.2⟩
@@ -6958,7 +6955,7 @@ variable {l p q : Forest}
 
 abbrev spike (c d : Colour) (U : T) := tooth c d true U
 theorem spike_mass (c d U) : mass (spike c d U) = mass U + 2 := by
-  unfold spike tooth; rw [if_pos rfl,mass,total,total,total]
+  unfold spike tooth; rw [ite_eq_left rfl,mass,total,total,total]
   change mass U + (mass (single d)+0)+1 = _
   rw [single_mass]
 
@@ -6966,8 +6963,8 @@ theorem spike_down (c d U) : U ⊑ₜ spike c d U :=
   child c (fun i : Fin 2 => if i.val=0 then U else single d) 0
 
 theorem spike_clip (h : Clip m U V) : Clip m (spike c d U) (spike c d V) := by
-  unfold spike tooth; rw [if_pos rfl,if_pos rfl]
-  apply clip_node; intro i; dsimp only; split
+  unfold spike tooth; rw [ite_eq_left rfl,ite_eq_left rfl]
+  apply clip_node; intro i; split
   · exact h
   · exact (Sub.refl _).clip
 
@@ -7110,7 +7107,7 @@ theorem dec_weight (f : Nat → Nat) {i} (h : 0<f i) (n) :
     rw [weight,weight,dec]
     by_cases e : n=i
     · subst n; simp at ih ⊢; omega
-    rw [if_neg e]; split at ih <;> split <;> omega
+    rw [ite_eq_right e]; split at ih <;> split <;> omega
 
 theorem from_caps (U : T) (f : Nat → Nat)
     (cap : ∀ c d V, ¬ teeth c d (f (dye c d)+1) V ⊑ₜ U) : Budget U (weight f 9) := by
@@ -7129,14 +7126,14 @@ theorem from_caps (U : T) (f : Nat → Nat)
         apply Nat.pos_of_ne_zero; intro t
         have h := no (a i); rw [t,teeth] at h; exact h (Sub.refl _)
       refine ⟨weight (dec f (dye c d)) 9,?_,ih i _ ?_⟩
-      · rw [if_pos hi]
-        have e := dec_weight f p 9; rw [if_pos (dye_lt _ _)] at e; omega
+      · rw [ite_eq_left hi]
+        have e := dec_weight f p 9; rw [ite_eq_left (dye_lt _ _)] at e; omega
       intro x y V h
       rw [dec] at h; split at h
       · rename_i g; obtain ⟨rfl,rfl⟩ := dye_inj g
         rw [Nat.sub_add_cancel p] at h; exact no V h
       · exact cap x y V (h.trans (child _ _ _))
-    exact ⟨weight f 9,by rw [if_neg hi]; omega,ih i f
+    exact ⟨weight f 9,by rw [ite_eq_right hi]; omega,ih i f
       (fun x y V h => cap x y V (h.trans (child _ _ _)))⟩
 
 theorem const_weight (b n : Nat) : weight (fun _ => b) n = n*b := by
@@ -7239,7 +7236,7 @@ theorem fam_inj {r q} (e : fam r = fam q) : r=q := by
   have := dye_lt r.root r.leaf; have := dye_lt q.root q.leaf
   unfold fam at e
   have h : r.line=q.line := by
-    cases x : r.line <;> cases y : q.line <;> simp only [x,y,Bool.false_eq_true,if_false,if_true] at e <;>
+    cases x : r.line <;> cases y : q.line <;> simp only [x,y,Bool.false_eq_true,ite_false,ite_true] at e <;>
       first | rfl | omega
   rw [h] at e; obtain ⟨x,y⟩ := dye_inj (Nat.add_left_cancel e)
   cases r; cases q; congr
@@ -7260,8 +7257,8 @@ theorem hotCode (h : Thin m X) (e : tree (bud c a) ≼ X) :
     unfold tag at f
     have t : r i = r j := fam_inj (by split at f <;> split at f <;> omega)
     have q : P j := ⟨i,u,x,t⟩
-    rw [if_pos q,t] at f
-    have d : P i := by apply byContradiction; intro l; rw [if_neg l] at f; omega
+    rw [ite_eq_left q,congrArg fam t] at f
+    have d : P i := by apply byContradiction; intro l; rw [ite_eq_right l] at f; omega
     obtain ⟨k,b,l,w⟩ := d
     let g : Fin 3 → Fin n := fun d => if d.val=0 then k else if d.val=1 then i else j
     apply thin_three (r:=r i) h e g
@@ -7300,9 +7297,9 @@ theorem heat (h : Thin m X) (e : tree (grove c l) ≼ X) :
         exact ⟨fun ⟨a,b⟩ => ⟨Nat.succ_lt_succ a,b⟩,fun ⟨a,b⟩ => ⟨Nat.lt_of_succ_lt_succ a,b⟩⟩
   rw [r]
   apply count_out 36 (fun j => if d : j<l.length then f ⟨j,d⟩ else 0)
-  · intro j d _; rw [dif_pos d]; exact g _
+  · intro j d _; rw [dite_eq_left d]; exact g _
   · rintro x y b d ⟨_,u⟩ ⟨_,v⟩ eq
-    rw [dif_pos b,dif_pos d] at eq
+    rw [dite_eq_left b,dite_eq_left d] at eq
     exact congrArg Fin.val (i _ _ u v eq)
 
 end Tree3.Rose
@@ -7326,7 +7323,7 @@ theorem degree (e : tree (grove c l) ≼ X) : l.length ≤ 3*g X := by
     intro p; induction p with
     | nil => exact Nat.zero_le _
     | cons U p ih =>
-      have one : bit (root U) U = 1 := if_pos (at_root U)
+      have one : bit (root U) U = 1 := ite_eq_left (at_root U)
       unfold hits at *
       rw [List.length_cons,value_cons,value_cons,value_cons]
       have t : root U=0 ∨ root U=1 ∨ root U=2 := by simp only [Fin.ext_iff]; omega
@@ -7364,7 +7361,7 @@ theorem linear_aux (thin : Thin m X) (e : tree U ≼ X) {p} (bd : Budget U p)
     rw [Budget] at bd
     by_cases large : 2 ≤ n
     · have pp : 0 < p := by
-        obtain ⟨_,h,_⟩ := bd ⟨0,by omega⟩; rw [if_pos large] at h; omega
+        obtain ⟨_,h,_⟩ := bd ⟨0,by omega⟩; rw [ite_eq_left large] at h; omega
       let C := coef m (p-1)
       have a1 : 100*C ≤ coef m p := coef_step (by omega) m
       have a2 : maxSize m+10 ≤ C := coef_ge _ _
@@ -7372,7 +7369,7 @@ theorem linear_aux (thin : Thin m X) (e : tree U ≼ X) {p} (bd : Budget U p)
       have sm : ∀ i, mass (a i) ≤ R := by
         intro i
         obtain ⟨q,h,d⟩ := bd i
-        rw [if_pos large] at h
+        rw [ite_eq_left large] at h
         have small : coef m q ≤ C := Nat.mul_le_mul_right _
           (Nat.pow_le_pow_right (by decide : 0 < 100) (by omega : q ≤ p-1))
         have j := ih i (sub i) d f (fun z l => lim z (l.trans (child _ _ _))) sz
@@ -7403,7 +7400,7 @@ theorem linear_aux (thin : Thin m X) (e : tree U ≼ X) {p} (bd : Budget U p)
         apply Nat.pos_of_ne_zero; intro z
         have v := lim c; rw [z] at v; exact v (at_root (bud c a))
       have drop := dec_weight f lt 3
-      rw [if_pos c.isLt] at drop
+      rw [ite_eq_left c.isLt] at drop
       have ok : ∀ x : Colour, ¬ ray x (dec f c.val x.val) ⊑ₜ a 0 := by
         intro x t; rw [dec] at t; split at t
         · rename_i h; have eq := Fin.ext h; subst x
@@ -7474,7 +7471,7 @@ theorem restricted_changes (v : Restricted X) (l : 1 < X.n) (a : Real U X) :
       by_cases y : root (f i)=d
       · exact ⟨1,by split <;> omega,w y⟩
       have eq : root (f i)=c := by simp only [ne_eq,Fin.ext_iff] at q cx u y dx ⊢; omega
-      exact ⟨2,by rw [if_pos eq]; omega,b⟩
+      exact ⟨2,by rw [ite_eq_left eq]; omega,b⟩
   exact (ok U ((realizes _).into a)).1
 
 theorem Mat.cancel (h : Mat (U::l) (V::p)) (e : V ⊑ₜ U) : Mat l p := by
@@ -7549,7 +7546,7 @@ theorem label_exists (h : Thin m X) (v : tree U ≼ X) :
     intro B C p q x y e
     have r : Iso B (a (i B p)) := choose_spec (get B p)
     have s : Iso C (a (i C q)) := choose_spec (get C q)
-    unfold f at e; rw [dif_pos p,dif_pos q] at e
+    unfold f at e; rw [dite_eq_left p,dite_eq_left q] at e
     have t := inj _ _ (show Hot m (a (i B p)) by unfold Hot; rw [← r.size]; exact x)
       (show Hot m (a (i C q)) by unfold Hot; rw [← s.size]; exact y) e
     rw [t] at r; exact r.trans s.sym
@@ -7559,7 +7556,7 @@ noncomputable def codeAt (m : Nat) (P : T → Prop) :=
 
 theorem codeAt_ok (h : Thin m X) (v : tree U ≼ X) :
     Labels m (Direct U) (codeAt m (Direct U)) := by
-  rw [codeAt,dif_pos (label_exists h v)]; exact choose_spec _
+  rw [codeAt,dite_eq_left (label_exists h v)]; exact choose_spec _
 
 def variety (m : Nat) := Coding.limit (maxSize m)
 noncomputable def smallID (m : Nat) (U : T) := Coding.code (maxSize m) (tree U)
@@ -7608,14 +7605,14 @@ theorem stepTag_eq
   unfold stepTag at eq
   by_cases x : l.length=0
   · have y : p.length=0 := by omega
-    rw [if_pos x,if_pos y] at eq
+    rw [ite_eq_left x,ite_eq_left y] at eq
     obtain ⟨j,r⟩ := h.child (0:Fin (l.length+1))
     have z : j.val=0 := by have t : j.val < p.length+1 := j.isLt; omega
     have q : j=(0:Fin (p.length+1)) := Fin.ext z
     rw [q] at r
     have i : Iso V W := r
     rw [i.head_eq] at eq; exact ⟨i,by omega⟩
-  rw [if_neg x,if_neg (by omega),← Direct.exchange h] at eq
+  rw [ite_eq_right x,ite_eq_right (by omega),← Direct.exchange h] at eq
   obtain ⟨e,k⟩ := pack_eq (ok.1 V) (ok.1 W) (Nat.add_left_cancel eq)
   exact ⟨ok.2 _ _ ⟨c,l,Sub.refl _,Sub.refl _⟩ ⟨c,p,h⟩ a b k,e⟩
 
@@ -7640,7 +7637,7 @@ theorem restore_length (h : MaxR r s U) (g : MaxR r s W)
     apply Nat.le_of_not_lt; intro t
     have a := q.1
     have b := p.2
-    rw [basic,if_pos line] at a b
+    rw [basic,ite_eq_left line] at a b
     apply b
     have w : ray r.root (s+1) ⊑ₜ run r.root (k+1) B :=
       link rfl ⟨id,fun _ _ e => e,fun _ => a⟩
@@ -7664,12 +7661,12 @@ theorem restore_branch (a : Iso U V) (b : Iso (grove c l) (grove d p)) (j) :
   exact ⟨link b.children.1 (copies_le _ a.1 m),link b.sym.children.1 (copies_le _ a.2 n)⟩
 
 inductive Undo (m : Nat) (r : Shape) : Nat → T → T → Nat → Nat → Prop where
-  | path {s j A B} : r.line=true → root B=r.root → MaxR r s A →
+  | path {s j : Nat} {A B : T} : r.line=true → root B=r.root → MaxR r s A →
       Iso A (run r.root j B) → Undo m r s A B j 0
-  | bunch {s j A B} {l : Forest} {c} : r.line=false → 2 ≤ l.length → ¬Hot m B →
+  | bunch {s j : Nat} {A B : T} {l : Forest} {c : Colour} : r.line=false → 2 ≤ l.length → ¬Hot m B →
       hits r.leaf l+j=s → Iso A (grove c (List.replicate j B ++ l)) →
       Undo m r s A (grove c l) j (smallID m B)
-  | step {s j A B D c l t} : Iso A (grove c (D::l)) → Hot m B →
+  | step {s j : Nat} {A B D : T} {c : Colour} {l : Forest} {t : Nat} : Iso A (grove c (D::l)) → Hot m B →
       Labels m (Direct (grove c (B::l))) (codeAt m (Direct (grove c (B::l)))) →
       (r.line=true → 0 < stepTag m c B l t) →
       Undo m r (nextIndex r c s) D B j t →
@@ -7678,7 +7675,7 @@ inductive Undo (m : Nat) (r : Shape) : Nat → T → T → Nat → Nat → Prop 
 theorem tags_diff (v : 2 ≤ l.length) (q : Iso (grove c l) (grove d (U::p)))
     (x : ¬ Hot m W) : smallID m W ≠ stepTag m d U p t := by
   have len := q.arities; rw [List.length_cons] at len
-  rw [stepTag,if_neg (by omega)]
+  rw [stepTag,ite_eq_right (by omega)]
   have := small_bd x; omega
 
 theorem Undo.recover (x : Undo m r s A B j u) (y : Undo m r s C D i v) (e : Iso B D)
@@ -7769,7 +7766,7 @@ theorem path_safe (e : Iso U (run c j V)) (start : root V=c)
   intro q k h
   obtain ⟨d,A,rfl,a⟩ := w
   unfold basic at h ⊢; split at h
-  · rename_i r; simp only [r,if_true]
+  · rename_i r; simp only [r,ite_true]
     have eq : c=q.root := start.symm.trans (label_ray h)
     subst c
     rw [show root (unary d A)=q.root from eq] at e
@@ -7789,7 +7786,7 @@ theorem branch_safe (e : Iso U (grove c (List.replicate j A ++ l)))
   unfold basic at h ⊢
   split at h
   · exact False.elim (many_not_ray two h)
-  · rename_i t; simp only [t,Bool.false_eq_true,if_false]
+  · rename_i t; simp only [t,Bool.false_eq_true,ite_false]
     obtain ⟨rfl,ok⟩ := fan_root h (by omega)
     refine ⟨_, e.1.trans (fits_fan ?_)⟩
     intro B v
@@ -7806,7 +7803,7 @@ theorem step_safe (e : Iso U (grove c (A::l))) (b : 1<mass B) (s : Safe A B) :
   obtain ⟨j,r⟩ := u
   unfold basic at h r ⊢
   split at h
-  · rename_i v; simp only [v,if_true] at r ⊢
+  · rename_i v; simp only [v,ite_true] at r ⊢
     have lt : (B::l).length < 2 := Nat.lt_of_not_ge (fun t => many_not_ray t h)
     rw [List.length_cons] at lt
     have z : l=[] := List.eq_nil_of_length_eq_zero (by omega)
@@ -7875,8 +7872,8 @@ theorem full_count (m z l) : hits z l ≤ value (markHot m) l +
       unfold bit markHot eligible
       split
       · rename_i d; by_cases t : Hot m U
-        · rw [if_pos t]; omega
-        rw [if_pos (And.intro t (And.intro d (small_bd t)))]; omega
+        · rw [ite_eq_left t]; omega
+        rw [ite_eq_left (And.intro t (And.intro d (small_bd t)))]; omega
       omega
     unfold hits at *; rw [value_cons,value_cons,value_cons]; omega
 
@@ -7898,7 +7895,7 @@ theorem find_bucket (m z k l j) (e : k*j < value (eligible m z k) l) :
     have h : value (eligible m z 0) l = 0 := by
       clear e; induction l with
       | nil => rfl
-      | cons U l ih => rw [value_cons,ih,eligible,if_neg (by omega)]
+      | cons U l ih => rw [value_cons,ih,eligible,ite_eq_right (by omega)]
     omega
   | succ k ih =>
     rw [fill,Nat.succ_mul] at e
@@ -7914,12 +7911,12 @@ theorem select_bucket (m z i l) : ∃ q p : Forest, l.Perm (q++p) ∧
   | cons U l ih =>
     obtain ⟨q,p,e,t,g⟩ := ih
     by_cases a : ¬Hot m U ∧ single z ⊑ₜ U ∧ smallID m U = i
-    · refine ⟨U::q,p,e.cons _,by rw [List.length_cons,t,value_cons,bucket,if_pos a]; omega,?_⟩
+    · refine ⟨U::q,p,e.cons _,by rw [List.length_cons,t,value_cons,bucket,ite_eq_left a]; omega,?_⟩
       intro V b; rcases List.mem_cons.mp b with rfl|d
       · exact a
       exact g _ d
     exact ⟨q,U::p,(e.cons U).trans List.perm_middle.symm,
-      by rw [value_cons,bucket,if_neg a,t,Nat.zero_add],g⟩
+      by rw [value_cons,bucket,ite_eq_right a,t,Nat.zero_add],g⟩
 
 theorem copies_iso (c) (h : ∀ V ∈ q, Iso V A) (l) :
     Iso (grove c (q++l)) (grove c (List.replicate q.length A ++ l)) := by
@@ -7935,7 +7932,7 @@ theorem hits_replicate (j) (e : single z ⊑ₜ A) :
   | succ j ih =>
     rw [List.replicate_succ,List.cons_append]
     unfold hits at *
-    rw [value_cons,bit,if_pos e,ih]; omega
+    rw [value_cons,bit,ite_eq_left e,ih]; omega
 
 theorem bunch (m z j c l) (e : variety m*j+36 < hits z l)
     (ht : value (markHot m) l ≤ 36) (long : 2+j ≤ hits z l) :
@@ -8040,22 +8037,22 @@ theorem MaxR.action (x : MaxR r s (bud c a)) (large : 0<s) :
   obtain ⟨u,v⟩ := x
   unfold basic at u v
   cases f : r.line
-  · rw [if_neg (by simp [f])] at u v
+  · rw [ite_eq_right (by simp [f])] at u v
     rw [← as_bud c a] at u v
     rcases fan_iff.mp u with ⟨A,w,t⟩|⟨eq,l⟩
     · obtain ⟨i,rfl⟩ := List.mem_ofFn.mp w
       right; refine ⟨i,?_⟩
       have r1 : nextIndex r c s = s := by simp [nextIndex,f]
-      rw [r1,MaxR,basic,basic,if_neg (by simp [f]),if_neg (by simp [f])]
+      rw [r1,MaxR,basic,basic,ite_eq_right (by simp [f]),ite_eq_right (by simp [f])]
       rw [as_bud] at v
       exact ⟨t,fun h => v (h.trans (child _ _ _))⟩
     exact Or.inl ⟨rfl,Nat.le_antisymm
       (Nat.le_of_not_lt (fun h => v (fan_iff.mpr (Or.inr ⟨eq,h⟩)))) l⟩
-  · rw [if_pos f] at u v; right
+  · rw [ite_eq_left f] at u v; right
     obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt large)
     obtain ⟨i,t⟩ := ray_at u
     refine ⟨i,?_⟩
-    simp only [MaxR,basic,f,if_true,nextIndex,true_and]
+    simp only [MaxR,basic,f,ite_true,nextIndex,true_and]
     refine ⟨t,?_⟩; intro w; apply v; apply ray_up (i:=i)
     rwa [show k.succ+1-(if c=r.root then 1 else 0) = k.succ-(if c=r.root then 1 else 0)+1
       by split <;> omega]
@@ -8152,7 +8149,7 @@ theorem plan_aux (thin : Thin m X) (e : tree U ≼ X) (mx : MaxR r s U)
     have eq : v+w=P+Q := by omega
     have z : l.length=0 := by split at pay <;> omega
     have f : root V=c := by rw [← roots]; split at toll <;> first | assumption | omega
-    rw [if_pos z,if_pos f,← eq]; exact lt
+    rw [ite_eq_left z,ite_eq_left f,← eq]; exact lt
 
 end Tree3.Rose
 
@@ -8259,11 +8256,11 @@ theorem build_geometry (f : Funds (128*h) k w L) : Nonempty (Geometry h k) := by
     exact ⟨⟨s.1.back (read_ok X) (read_ok Y),s.2.back (read_ok Y) (read_ok X)⟩,eq⟩
   · intro X j a b c d
     have p : cond X := ⟨a,b,c⟩
-    dsimp only [grow]; rw [dif_pos p]
+    dsimp only [grow]; rw [dite_eq_left p]
     exact (choice (get X p)).ok j d
   · intro X j i a b c d e
     have p : cond X := ⟨a,b,c⟩
-    dsimp only [grow]; rw [dif_pos p]
+    dsimp only [grow]; rw [dite_eq_left p]
     exact (choice (get X p)).inj j i d e
 
 end Tree3.Rose
@@ -8507,8 +8504,8 @@ theorem smaller_wq {wt : α → Nat} (b : Minimal R P wt f)
       exact fun a => b.1.2 i m (by omega) (trans a e)
     · omega
     · exact h.2 _ _ (by omega)
-  have z := b.2 n v ok (fun _ l => if_pos l)
-  simp only [v,Nat.lt_irrefl,if_false,Nat.sub_self,Nat.add_zero] at z
+  have z := b.2 n v ok (fun _ l => ite_eq_left l)
+  simp only [v,Nat.lt_irrefl,ite_false,Nat.sub_self,Nat.add_zero] at z
   exact Nat.not_le_of_gt lt z
 end Tree3.Well
 
@@ -8706,7 +8703,7 @@ theorem bounded_lengths : ∃ B, ∀ s n, Good s n → n ≤ B := by
     refine ⟨k,h,l,?_⟩
     intro n
     obtain ⟨j,a,⟨b,d⟩,_,e⟩ := freq n
-    simp only [v,if_pos l,if_pos d] at e
+    simp only [v,ite_eq_left l,ite_eq_left d] at e
     exact ⟨j,a,b,d,code_emb (Nat.lt_succ_of_le ((ok j).bound i d))
       (Nat.lt_succ_of_le ((ok k).bound i l)) e.symm⟩
   let pick := fun i p => choose (step i p)
@@ -8732,75 +8729,6 @@ theorem TREE3_unique {n} (h : IsTREE3 n) : n = TREE3 := unique h TREE3_spec
 theorem TREE3_odd : TREE3 % 2 = 1 := tree3_odd _ TREE3_spec
 theorem TREE3_not_even : ¬ 2 ∣ TREE3 := tree3_not_even TREE3_spec
 end Tree3
-
--- Audit
-open Tree3
-#check @parity_reduction
-#print ParityGoal
-#print GeometryLemma
-#print MarkerLemma
-#print RecordLemma
-#print axioms parity_reduction
-#print axioms length_reduction
-#print axioms even_obstruction
-#print axioms Longest.subtree
-#print axioms peak_exists
-#print axioms Shape.exception_count
-#print axioms Shape.no_exceptions
-#print axioms Shape.classify
-#print axioms Mixed.capacity_lower
-#print axioms Grid.huge
-#print axioms Mixed.sparse_impossible
-#print axioms dense_impossible
-
-#print axioms tall
-#print axioms thin_at_scale
-#print axioms scale
-#print axioms Mixed.sparse_bound
-#check @huge_peak
-#print axioms huge_peak
-#print axioms rich_lower
-#print EditLemma
-#check @parity_from_edits
-#print axioms parity_from_edits
-#check @parity_criterion
-#check @odd_of_largest_monochrome_basic
-#check @even_majority
-#print axioms parity_criterion
-#print axioms largest_basic
-#print axioms odd_of_largest_monochrome_basic
-#print axioms even_majority
-
-#check Rose.markers
-#check Rose.records
-#check @no_mixed
-#check @odd_if_no_exceptions
-#check odd_given_edits
-#print axioms Rose.markers
-#print axioms Rose.records
-#print axioms no_mixed
-#print axioms odd_if_no_exceptions
-#print axioms odd_given_edits
-
-#check Rose.edits
-#print axioms Rose.edits
-#check @longest_length
-#print axioms longest_length
-#check tree3_odd
-#print axioms tree3_odd
-#check Rose.kruskal
-#print axioms Rose.kruskal
-#check tree3_exists
-#print axioms tree3_exists
-#print Tree3.TREE3
-#check TREE3_spec
-#check @TREE3_unique
-#print axioms TREE3_spec
-#print axioms TREE3_unique
-#check TREE3_odd
-#print axioms TREE3_odd
-#check TREE3_not_even
-#print axioms TREE3_not_even
 
 -- Statement
 /-!
@@ -8840,6 +8768,21 @@ theorem maximum_is_odd :
   obtain ⟨t,f⟩ := (agrees n).mp h
   exact b t n f
 
-#check maximum_is_odd
-#print axioms maximum_is_odd
+/-- Every longest sequence has a largest vertex count M and length 2M − 1. -/
+theorem longest_size (t : Nat → Tree3.Tree) (N : Nat)
+    (size : ∀ i, 1 ≤ i → i ≤ N → (t i).n + 1 ≤ i)
+    (bad : ∀ i j, 1 ≤ i → i < j → j ≤ N → ¬ FitsIn (t i) (t j))
+    (best : ∀ n, Attainable n → n ≤ N) :
+    ∃ M : Nat, (∀ i, 1 ≤ i → i ≤ N → (t i).n + 1 ≤ M) ∧
+      (∃ i, 1 ≤ i ∧ i ≤ N ∧ (t i).n + 1 = M) ∧ N = 2 * M - 1 := by
+  have h : Tree3.Longest (fun i => t (i+1)) N :=
+    ⟨⟨fun i hi => Nat.le_of_succ_le_succ (size (i+1) (by omega) hi),
+      fun i j hij hj => bad (i+1) (j+1) (by omega) (by omega) hj⟩,
+      fun u m g => best m ((agrees m).mpr ⟨u,g⟩)⟩
+  obtain ⟨M, ⟨bound, i, hi, eq⟩, len⟩ := Tree3.longest_length h
+  refine ⟨M, ?_, ⟨i+1, by omega, hi, eq⟩, len⟩
+  intro j hj hN
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show j ≠ 0 by omega)
+  exact bound k hN
+
 end OneBased
